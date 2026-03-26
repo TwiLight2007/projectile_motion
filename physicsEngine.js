@@ -1,5 +1,21 @@
 const physicsEngine = {
     g: -9.81,
+
+    resolveVector: (vector, angle) => {
+        return {
+            x: vector * Math.cos(angle),
+            y: vector * Math.sin(angle)
+        }
+        //method returns the vector components in x and y
+        //angle must be measured anticlockwise from +ve x-axis
+    },
+    getResultantVector: (vector) => {
+        //this function takes vector components in x and y and returns the magnitude and direction of resultant vector
+        return {
+            magnitude: Math.sqrt(vector.x ** 2 + vector.y ** 2),
+            direction: Math.atan(vector.y / vector.x)
+        }
+    },
     //kinematics
     //these equations all work on Euler integration so simulation becomes more inaccurate with time
     //thus, this simulations predictions should be taken with a grain of salt till better calculation models are applied

@@ -1,3 +1,10 @@
+/*
+    Major problem to fix:
+        balls gain energy (particularly green one).
+        The energy gain is way too noticeable...Euler integration?
+        NTS: analyze energy changes
+*/
+
 import Renderer from "./renderer.js"
 import Ball from "./ball.js"
 import physicsEngine from "./physicsEngine.js"
@@ -28,17 +35,19 @@ const PIXEL_TO_METER = 1 / METER_TO_PIXEL
 const ball = new Ball({
     position: {x: 100, y: 100},
     velocity: {x: 5, y: 5 * METER_TO_PIXEL},
-    angle: 0,
     radius: 10,
     color: "black",
     wallRestitution: 0.5
-})
+}) /*
+    ball class needs to be reconfigured so that:
+    input velocity is total velocity
+    function from physicsEngine resolves velocity vector
+*/
 
 const ball2 = new Ball({
     position: {x: 10, y: 70},
     velocity: {x: 100, y: 100},
     radius: 5,
-    angle: Math.PI/2,
     color: "green"
 })
 
@@ -49,7 +58,7 @@ let lastTime = 0 //set initial value
 
 function animate(timestamp) { //timestamp automatically passed by browser when animation fram reqeuested
     
-    if (lastTime == 0) deltaTime = 0
+    if (lastTime === 0) deltaTime = 0
     else deltaTime = Math.min(timestamp - lastTime, 30) //clamps deltaTime to 30ms (~33 FPS)
     lastTime = timestamp
     
@@ -57,9 +66,11 @@ function animate(timestamp) { //timestamp automatically passed by browser when a
     for (let i = 0; i < balls.length; i++) {
         update(balls[i]) //update ball position and velocity
         //collision handling
+        //decided to ignore collisions with corners ...might need to fix that?
         const wall = checkForCollisions(balls[i])
         if (wall != 0) {
             balls[i].velocity = physicsEngine.handleBallWallCollision(METER_TO_PIXEL, balls[i].velocity, balls[i].wallRestitution, wall) //velocity correction
+            
             switch (wall) {
                 case 1:
                     balls[i].position.y = canvasHeight - balls[i].radius
@@ -75,8 +86,7 @@ function animate(timestamp) { //timestamp automatically passed by browser when a
                     break           
                 default:
                     throw new Error("Wall value invalid")
-                    break;
-            }
+            } //POSITION CORRECTION
         }
     }
 
@@ -97,6 +107,11 @@ function update(ball) {
     ball.position = physicsEngine.calculateNewPosition(METER_TO_PIXEL, ball.position, ball.velocity, deltaTime/1000)
 
     ball.velocity = physicsEngine.calculateNewVelocity(METER_TO_PIXEL, ball.velocity, deltaTime/1000)
+
+    //also update resultantVelocity and angle of motion with +ve x-axis
+    let { magnitude, direction } = physicsEngine.getResultantVector(ball.velocity)
+    ball.resultantVelocity = magnitude
+    ball.angle = direction
 }
 
 function checkForCollisions(ball) {
