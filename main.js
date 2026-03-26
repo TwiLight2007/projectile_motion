@@ -35,9 +35,9 @@ const ball = new Ball({
 })
 
 const ball2 = new Ball({
-    position: {x: 50, y: 70},
-    velocity: {x: 0, y: 0},
-    radius: 2,
+    position: {x: 10, y: 70},
+    velocity: {x: 100, y: 100},
+    radius: 5,
     angle: Math.PI/2,
     color: "green"
 })
@@ -50,7 +50,7 @@ let lastTime = 0 //set initial value
 function animate(timestamp) { //timestamp automatically passed by browser when animation fram reqeuested
     
     if (lastTime == 0) deltaTime = 0
-    else deltaTime = Math.min(timestamp - lastTime, 20)
+    else deltaTime = Math.min(timestamp - lastTime, 30) //clamps deltaTime to 30ms (~33 FPS)
     lastTime = timestamp
     
 
@@ -59,7 +59,24 @@ function animate(timestamp) { //timestamp automatically passed by browser when a
         //collision handling
         const wall = checkForCollisions(balls[i])
         if (wall != 0) {
-            balls[i].velocity = physicsEngine.handleBallWallCollision(METER_TO_PIXEL, balls[i].velocity, balls[i].wallRestitution, wall)
+            balls[i].velocity = physicsEngine.handleBallWallCollision(METER_TO_PIXEL, balls[i].velocity, balls[i].wallRestitution, wall) //velocity correction
+            switch (wall) {
+                case 1:
+                    balls[i].position.y = canvasHeight - balls[i].radius
+                    break
+                case 2:
+                    balls[i].position.x = canvasWidth - balls[i].radius
+                    break
+                case 3:
+                    balls[i].position.y = balls[i].radius
+                    break
+                case 4:
+                    balls[i].position.x = balls[i].radius
+                    break           
+                default:
+                    throw new Error("Wall value invalid")
+                    break;
+            }
         }
     }
 
@@ -72,14 +89,13 @@ function animate(timestamp) { //timestamp automatically passed by browser when a
 
     Renderer.render(ctx, balls)
 
-    console.log(ball)
-
     requestAnimationFrame(animate)
 }
 
 function update(ball) {
     //updates state of balls to next frame state
     ball.position = physicsEngine.calculateNewPosition(METER_TO_PIXEL, ball.position, ball.velocity, deltaTime/1000)
+
     ball.velocity = physicsEngine.calculateNewVelocity(METER_TO_PIXEL, ball.velocity, deltaTime/1000)
 }
 
